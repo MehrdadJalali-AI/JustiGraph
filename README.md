@@ -41,17 +41,18 @@ A GPU is strongly recommended for the full run. The language model (Qwen2.5-7B-I
 
 ## Try it without patient data
 
-This runs all three stages on synthetic data, on a CPU, with a stand-in for the language model. **The numbers it produces have no meaning.**
+This runs all three stages on synthetic data, on a CPU, with a stand-in for the language model. **The numbers it produces have no meaning.** It takes about 15 minutes on four CPU cores. The run is too small for `paper/make_figures.py`, because most values are hidden by the privacy rules.
 
 ```bash
 S=/tmp/justigraph_synth
 python JustiGraph/tests/make_synthetic.py $S
 python JustiGraph_v2_1/tests/fake_llm.py 8011 &
 A="--extra-config configs/smoke.yaml --set paths.root=$S --set project.run_tag=main --set llm.start_server=false --set llm.endpoint=http://127.0.0.1:8011/v1"
-SMALL="--set explain.n_stays=30 --set explain.stability_stays=12 --set llm.n_stays=8"
+SMALL="--set explain.n_stays=16 --set explain.stability_stays=6 --set llm.n_stays=4"
+FAST="--set explain.search_contexts=32 --set explain.audit_contexts=300 --set explain.eval_contexts=50"
 bash JustiGraph/run_justigraph.sh $A $SMALL --set project.seeds=[11,23,37]
-bash JustiGraph_v2/run_justigraph.sh $A $SMALL --set explain.calibration.n_stays=10
-bash JustiGraph_v2_1/run_justigraph.sh $A $SMALL
+bash JustiGraph_v2/run_justigraph.sh $A $SMALL $FAST --set explain.calibration.n_stays=6
+bash JustiGraph_v2_1/run_justigraph.sh $A $SMALL $FAST
 kill %1
 ```
 
@@ -93,21 +94,21 @@ python make_figure_1.py
 
 | Result in the paper | Computed by | Table or figure made by |
 |---|---|---|
-| Figure 1, scenario and workflow (invented patient) | no data | `paper/make_figure_1.py` |
+| Scenario and workflow figure (invented patient) | no data | `paper/make_figure_1.py` |
 | Cohort flow and characteristics | `analysis/cohort_summary.py` | read from its CSV file |
 | Discrimination and calibration of the risk models | `JustiGraph/scripts/03_train.py` | `make_tables.py` (`tab_discrimination`, `tab_deciles`) |
 | Choice of ε and p on the selection split | `JustiGraph_v2/scripts/04_explain.py` | `make_tables.py` (`tab_calibration`) |
-| E1, size and robustness of the sets (Figure 2) | `JustiGraph_v2/scripts/04_explain.py`; Tree-of-Evidence: `JustiGraph_v2_1/scripts/04_baseline.py` | `make_figures.py` (`Fig4_size_fidelity`), `make_tables.py` (`tab_fidelity`, `tab_matched`) |
-| E2, consistency over time (Figure 3) | the same two scripts | `make_figures.py` (`Fig5_temporal_consistency`), `make_tables.py` (`tab_temporal`) |
+| E1, size and robustness of the sets | `JustiGraph_v2/scripts/04_explain.py`; Tree-of-Evidence: `JustiGraph_v2_1/scripts/04_baseline.py` | `make_figures.py` (`Fig4_size_fidelity`), `make_tables.py` (`tab_fidelity`, `tab_matched`) |
+| E2, consistency over time | the same two scripts | `make_figures.py` (`Fig5_temporal_consistency`), `make_tables.py` (`tab_temporal`) |
 | JPS against Shapley + pruning, paired | `JustiGraph_v2_1/scripts/04_baseline.py` | `make_tables.py` (`tab_direct_size`, `tab_direct_drift`) |
 | E1 and E2 on the temporal test set | `JustiGraph_v2_1/run_justigraph.sh --temporal` | `make_tables.py` (`tab_fidelity_temporal`, `tab_temporal_temporal`) |
-| Patient groups (Figure 4) | `analysis/subgroup_analysis.py` | `make_subgroups.py` (`Fig9_subgroups`, `tab_subgroups*`) |
-| Insertion and deletion curves (Supplement) | `JustiGraph_v2/scripts/04_explain.py` | `make_figures.py` (`Fig3_insertion_deletion`) |
-| E3, stability (Supplement) | `JustiGraph_v2/scripts/04_explain.py` | `make_figures.py` (`Fig6_stability`) |
-| E4, training with and without evidence removal (Supplement) | `JustiGraph_v2/scripts/04_explain.py` | `make_figures.py` (`Fig7_removal_aware_training`) |
+| Patient groups | `analysis/subgroup_analysis.py` | `make_subgroups.py` (`Fig9_subgroups`, `tab_subgroups*`) |
+| Insertion and deletion curves | `JustiGraph_v2/scripts/04_explain.py` | `make_figures.py` (`Fig3_insertion_deletion`) |
+| E3, stability | `JustiGraph_v2/scripts/04_explain.py` | `make_figures.py` (`Fig6_stability`) |
+| E4, training with and without evidence removal | `JustiGraph_v2/scripts/04_explain.py` | `make_figures.py` (`Fig7_removal_aware_training`) |
 | E5, narratives | `JustiGraph_v2_1/scripts/05_narratives.py` | `make_figures.py` (`Fig8_narratives`), `make_tables.py` (`tab_narratives`) |
 
-File names keep the numbering of an earlier draft, for example `Fig4_size_fidelity` for Figure 2.
+The numbers in the file names are not the figure numbers of the paper.
 
 ### Settings that matter for the comparison with the paper
 
