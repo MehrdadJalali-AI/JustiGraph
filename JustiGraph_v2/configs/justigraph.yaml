@@ -1,0 +1,82 @@
+# =====================================================================================
+# JustiGraph: Justification-Preserving Sparsification of Temporal Evidence Graphs for Faithful and
+# Verifiable Explanations of Early Acute Coronary Syndrome Risk
+# Version 2: robust certificates. Uses the graphs and models of version 1; nothing is trained.
+# Override on the command line:  --set explain.n_stays=500 --set project.run_tag=test
+# Floats must contain a dot (0.001, not 1e-3): YAML reads 1e-3 as a string.
+# =====================================================================================
+project:
+  name: JustiGraph
+  run_tag: main
+  source_tag: main               # version-1 run to read
+  seeds: [11, 23, 37]            # predictor seeds; explanations use the first, stability uses the second
+
+paths:
+  root: ~/justigraph                      # folder with data/; outputs are written below it (keep it outside the git clone)
+  source_out_root: JustiGraph/outputs          # version-1 outputs: graphs, models, discrimination tables (read-only)
+  out_root: JustiGraph_v2/outputs              # ALL outputs of this package (relative to root)
+
+compute:
+  device: auto                  # auto -> the GPU (falls back to CPU only if no GPU is visible)
+  infer_batch: 32768            # rows per forward pass when evaluating many masks (GPU)
+  mask_chunk: 262144            # evidence masks built at once in the robust search; lower if GPU memory runs out
+  explain_batch: 256            # visits explained together (GPU); lower if GPU memory runs out
+  amp: true                     # bf16 autocast for inference on the GPU
+
+horizons: [T0, T1, T3]          # decision times (index ECG + 5 min, arrival + 1 h, arrival + 3 h)
+min_cell: 10
+
+model:                          # architecture of the version-1 checkpoints (do not change)
+  d_model: 128
+  n_layers: 3
+  n_heads: 4
+  dropout: 0.1
+
+explain:
+  split: test
+  n_stays: 2000                 # stays explained per horizon (stratified 50/50 by label when possible)
+  epsilon_logit: 0.25           # sufficiency: |logit(S) - logit(full)| <= epsilon
+  delta_logit: 0.5              # necessity: |logit(full) - logit(full minus S)| >= delta
+  robust_p: 0.9                 # robust sufficiency: share of random contexts R with |logit(S+R) - logit(full)| <= epsilon
+  search_margin: [0.03, 0.05, 0.08]   # the search aims at robust_p + margin (per audit round), so the audit can confirm it
+  search_contexts: 128          # random contexts used by the search
+  score_contexts: 16            # contexts per candidate in the greedy step
+  audit_contexts: 1000          # new contexts for the audit (never seen by the search)
+  audit_confidence: 0.95        # one-sided Clopper-Pearson bound, split over audit_rounds
+  audit_rounds: 3               # a set that fails is enlarged and audited again, at most this often
+  eval_contexts: 200            # further new contexts for the reported pass rates
+  max_prune_passes: 4           # pruning is repeated until nothing can be dropped (at most this often)
+  k_grid: [1, 3, 5, 10]
+  frac_grid: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  shapley_permutations: 32
+  ig_steps: 32
+  mask_opt: {steps: 150, lr: 0.1, size: 0.02, entropy: 0.01}   # GNNExplainer-style baseline
+  methods: [jps_t, jps, jps_v1, shapley, shapley_prune, ig, occlusion, attention, maskopt, random]   # jps_t first
+  calibration:                  # epsilon_logit and robust_p are chosen on the "select" split (unused so far), never on test
+    enabled: true               # false = use epsilon_logit and robust_p as written above
+    split: select
+    n_stays: 200
+    methods: [jps, shapley_prune]
+    grid: [[0.25, 0.9], [0.25, 0.8], [0.5, 0.9], [0.5, 0.8]]   # [epsilon_logit, robust_p], strictest first
+    max_median_size: 10         # take the first pair whose median set size is at most this for BOTH methods; else the last pair
+  stability_stays: 500          # subset for seed- and perturbation-stability
+  bootstrap_n: 1000
+  bootstrap_seed: 2026
+
+llm:                            # verifiable narratives (step 05); skipped automatically if no local server
+  enabled: true
+  start_server: true            # start vLLM on 127.0.0.1:8000 with ~/justigraph/env-llm and stop it afterwards
+  env: ~/justigraph/env-llm
+  hf_home: ~/justigraph/hf_cache
+  endpoint: http://127.0.0.1:8000/v1
+  model: Qwen/Qwen2.5-7B-Instruct
+  temperature: 0.0
+  max_tokens: 1500
+  timeout_s: 120
+  startup_wait_s: 1200
+  horizons: [T0, T3]            # pre-troponin (T0) and late (T3) explanations
+  n_stays: 300                  # per horizon (subset of the explained stays)
+  conditions: [certified, shapley_cert, shapley_prune, shapley_topk, free]
+  max_attempts: 3               # drafts per narrative; a draft with a wrong or missing citation is rejected
+  risk_bins: [0.05, 0.20]       # model probability -> low / intermediate / high (as stated to the LLM)
+  concurrency: 16               # parallel requests (vLLM batches them on the GPU)

@@ -1,0 +1,4 @@
+# Quick check on few visits with the version-1 models of the full run (outputs under run_tag "smoke").
+project: {run_tag: smoke}
+explain: {n_stays: 100, stability_stays: 40, bootstrap_n: 50, shapley_permutations: 8, calibration: {n_stays: 40}, mask_opt: {steps: 40, lr: 0.1, size: 0.02, entropy: 0.01}}
+llm: {n_stays: 20}
