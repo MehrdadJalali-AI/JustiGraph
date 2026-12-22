@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+type: software
+title: "JustiGraph: Justification-Preserving Sparsification of Temporal Evidence Graphs for Faithful and Verifiable Explanations of Early Acute Coronary Syndrome Risk"
+authors:
+  - given-names: Amir Abbas
+    family-names: Sabzevari
+  - given-names: Hamid
+    family-names: Tabatabaee
+  - given-names: Mehrdad
+    family-names: Jalali
+  - given-names: Mohammad Hossein
+    family-names: Moattar
+repository-code: https://github.com/MehrdadJalali-AI/JustiGraph
+license: MIT

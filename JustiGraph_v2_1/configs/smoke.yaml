@@ -1,0 +1,4 @@
+# Quick check on few visits (outputs under run_tag "smoke"); reads the full version-1 and version-2 runs.
+project: {run_tag: smoke}
+explain: {n_stays: 100, bootstrap_n: 50}
+llm: {n_stays: 20}

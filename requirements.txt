@@ -1,0 +1,10 @@
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn<1.14   # LogisticRegression(C=...) is removed in 1.14
+torch
+pyyaml
+matplotlib
+# optional: xgboost (only for baselines.gbm.backend: xgboost; not used in the paper)
+# the local language model runs in a separate environment with vLLM, see */scripts/start_llm.sh

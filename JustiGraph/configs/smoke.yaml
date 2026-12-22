@@ -1,0 +1,6 @@
+# Quick end-to-end check on a subsample of the real data (outputs under run_tag "smoke").
+project: {run_tag: smoke, seeds: [11, 23]}
+limit_subjects: 3000
+model: {max_epochs: 3, patience: 1}
+explain: {n_stays: 100, stability_stays: 40, bootstrap_n: 50, shapley_permutations: 8, mask_opt: {steps: 40, lr: 0.1, size: 0.02, entropy: 0.01, temporal: 0.05}}
+llm: {n_stays: 20}
