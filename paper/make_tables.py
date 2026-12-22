@@ -37,7 +37,8 @@ def cell(df, ci=True, pct=False, d=2):
         return "--"
     if pd.isna(df.iloc[0]["mean"]):              # suppressed; the export says on which side fewer than 10 visits are
         r = df.iloc[0]
-        few = 100 * 9 / r["n"] if pct and pd.notna(r.get("n")) else None
+        n = pd.to_numeric(r.get("n"), errors="coerce")       # "<10" in very small runs
+        few = 100 * 9 / n if pct and pd.notna(n) else None
         if few and str(r.get("n_non_events")) == "<10":
             return rf"$\geq${100 - few:.1f}"
         if few and str(r.get("n_events")) == "<10":

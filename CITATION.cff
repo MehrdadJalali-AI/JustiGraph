@@ -11,5 +11,7 @@ authors:
     family-names: Jalali
   - given-names: Mohammad Hossein
     family-names: Moattar
+  - given-names: Binh
+    family-names: Vu
 repository-code: https://github.com/MehrdadJalali-AI/JustiGraph
 license: MIT
